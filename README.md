@@ -1,6 +1,6 @@
 # Predição de Risco de Crédito e Inadimplência
 
-[![Abrir Colab — importar notebook](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/)
+[![Abrir no Google Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ifsc-sj-projetos-ia/2026-2-credit-risk-prediction/blob/master/notebooks/01_credit_risk_prediction.ipynb)
 [![Licença MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Projeto acadêmico de **classificação binária com dados tabulares**: estimar um score de risco de inadimplência a partir do perfil econômico de um solicitante.
@@ -8,7 +8,7 @@ Projeto acadêmico de **classificação binária com dados tabulares**: estimar 
 - `loan_status = 1`: inadimplência; `loan_status = 0`: adimplência.
 - Python, pandas, NumPy, matplotlib, seaborn e scikit-learn.
 - **Roda em CPU**, localmente ou no Google Colab; não exige GPU nem TensorFlow.
-- Repositório: <https://git.sr.ht/~jabuxas/2026-2-credit-risk-prediction>.
+- Repositório: <https://github.com/ifsc-sj-projetos-ia/2026-2-credit-risk-prediction>.
 
 > Experimento com dados simulados, não um sistema de concessão de crédito. O score não é uma probabilidade calibrada nem uma avaliação de caráter. Não deve fundamentar aprovação/recusa automática.
 
@@ -61,21 +61,20 @@ Os valores completos, versões das bibliotecas, parâmetros, auditoria da limpez
 
 ### Google Colab
 
-O SourceHut não tem a integração de abertura direta do GitHub com o Colab. O selo acima abre o Colab, **não importa automaticamente o arquivo**:
+O notebook pode ser aberto diretamente no Google Colab pela integração com o GitHub:
 
-1. Baixe [`notebooks/01_credit_risk_prediction.ipynb`](notebooks/01_credit_risk_prediction.ipynb) deste repositório.
-2. No Colab, escolha **Arquivo → Fazer upload de notebook** e selecione o arquivo.
-3. Use ambiente **Python 3 / CPU** e execute todas as células, na ordem. As bibliotecas de modelagem costumam estar disponíveis no Colab; as versões usadas aparecem na primeira saída.
-4. Para reproduzir as versões de referência, instale os pacotes de `requirements.txt` antes das importações e reinicie a sessão se já tiver importado versões diferentes.
+1. Clique no selo **Open in Colab** no topo deste `README` (ou abra diretamente [`notebooks/01_credit_risk_prediction.ipynb` no Colab](https://colab.research.google.com/github/ifsc-sj-projetos-ia/2026-2-credit-risk-prediction/blob/master/notebooks/01_credit_risk_prediction.ipynb)).
+2. Use ambiente **Python 3 / CPU** e execute todas as células na ordem (**Ambiente de execução → Executar tudo**). As bibliotecas de modelagem costumam estar disponíveis no Colab; as versões usadas aparecem na primeira saída.
+3. Para reproduzir exatamente as versões de referência, instale os pacotes de `requirements.txt` antes das importações e reinicie a sessão se já tiver importado versões diferentes.
 
 O notebook é autocontido: não precisa importar arquivos Python do repositório. As figuras e métricas são salvas em `results/` no ambiente em execução; baixe-as antes de encerrar o Colab.
 
 ### Execução local reproduzível
 
-Ambiente de referência: **Python 3.12.13**, com versões diretas fixadas em `requirements.txt`. Não execute o notebook antigo de livros, que foi substituído.
+Ambiente de referência: **Python 3.12.13**, com versões diretas fixadas em `requirements.txt`.
 
 ```bash
-git clone https://git.sr.ht/~jabuxas/2026-2-credit-risk-prediction
+git clone https://github.com/ifsc-sj-projetos-ia/2026-2-credit-risk-prediction.git
 cd 2026-2-credit-risk-prediction
 python3.12 -m venv .venv
 source .venv/bin/activate
@@ -101,6 +100,9 @@ O script executa o notebook inteiro em kernel novo, baixa a base e gera métrica
 │   └── run_notebook.py
 ├── tests/
 │   └── test_notebook.py
+├── apresentacao/
+│   ├── apresentacao.pdf
+│   └── slides/
 └── results/
     ├── metrics.json
     ├── 01_exploration.png
