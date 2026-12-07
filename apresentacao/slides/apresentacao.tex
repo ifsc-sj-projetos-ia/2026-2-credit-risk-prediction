@@ -1,0 +1,334 @@
+%-------------------------------------------------%
+% Apresentação — Projeto Prático de IA (ICD / ADS - IFSC)
+% Baseado no tema IFSClean (Emerson Ribeiro de Mello)
+% Compilação: latexmk (pdflatex ou lualatex), tectonic ou Overleaf
+%-------------------------------------------------%
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[english,brazilian]{babel}
+
+% Tema IFSClean com paleta institucional cyanIFSC
+\usetheme[
+    logo=img/ifsc-logo-h-branco.png,
+    logowidth=3.0cm,
+    titlefg=white,
+    titlebg=cyanIFSC,
+    frametitlefg=cyanIFSC,
+    frametitlebg=white,
+    sectionbg=cyanIFSC,
+    blocktitlebg=cyanIFSC,
+    itemsep=3pt
+]{ifsclean}
+
+% Permite encontrar figuras tanto no repo (../../results/) quanto no Overleaf (results/)
+\graphicspath{{../../results/}{results/}{img/}}
+
+%-------------------------------------------------%
+% Metadados da apresentação
+%-------------------------------------------------%
+\title{Predição de Risco de Crédito e Inadimplência}
+\subtitle{Protótipo reprodutível de classificação binária com dados tabulares}
+\subject{Projeto Prático de IA -- ICD / ADS}
+\author{Lucas Barbieri e Leonardo de Martini}
+\institute{Instituto Federal de Santa Catarina (IFSC)}
+\date{2026/2}
+
+%-------------------------------------------------%
+\begin{document}
+%-------------------------------------------------%
+
+\begin{frame}[plain, noframenumbering]
+    \maketitle
+\end{frame}
+
+\begin{frame}[plain, noframenumbering]{Sumário}
+    \tableofcontents
+\end{frame}
+
+%=================================================%
+\section{Problema e motivação}
+%=================================================%
+
+\begin{frame}{Por que prever risco de inadimplência?}{Problema e motivação}
+    \small
+    \begin{columns}[t, onlytextwidth]
+        \column{0.48\textwidth}
+            \begin{block}{Impacto prático}
+                \begin{itemize}
+                    \item Inadimplência gera prejuízo e encarece o crédito para bons pagadores.
+                    \item \textbf{Objetivo:} estimar um \textbf{score de risco (0 a 1)} a partir do perfil econômico.
+                    \item \textbf{Alvo (\texttt{loan\_status}):} \texttt{0} = adimplente; \texttt{1} = inadimplente.
+                \end{itemize}
+            \end{block}
+
+        \column{0.48\textwidth}
+            \begin{block}{Escopo do protótipo}
+                \begin{itemize}
+                    \item \textbf{Base aberta (CC0):} Kaggle Credit Risk Dataset v1 (32.581 registros).
+                    \item \textbf{9 atributos:} idade, renda, emprego, moradia, finalidade, valor, \% renda e histórico.
+                    \item \textbf{Ciência aberta:} licença MIT, roda em CPU / Google Colab.
+                \end{itemize}
+            \end{block}
+    \end{columns}
+
+    \vspace{0.15cm}
+    \begin{atencao}
+        \textbf{Transparência:} a base é \textbf{simulada} -- experimento acadêmico, não um sistema de aprovação/recusa automática de crédito.
+    \end{atencao}
+\end{frame}
+
+%=================================================%
+\section{Dados e abordagem de IA}
+%=================================================%
+
+\begin{frame}{Qualidade dos dados e prevenção de ``cola''}{Dados e abordagem de IA (1/5)}
+    \small
+    \begin{columns}[t, onlytextwidth]
+        \column{0.48\textwidth}
+            \begin{block}{Limpeza documentada}
+                \begin{itemize}
+                    \item Base original: \textbf{32.581 registros}.
+                    \item \textbf{-165} duplicatas e \textbf{-7} impossíveis (ex.: idade 144, emprego 123 anos).
+                    \item Restam \textbf{32.409 registros válidos}.
+                \end{itemize}
+            \end{block}
+
+        \column{0.48\textwidth}
+            \begin{alertblock}{Prevenção de Data Leakage}
+                \begin{itemize}
+                    \item Excluímos \texttt{loan\_grade} e \texttt{loan\_int\_rate}.
+                    \item Nota e juros refletem \textbf{análise prévia do banco}.
+                    \item Mantê-las inflaria artificialmente o modelo.
+                \end{itemize}
+            \end{alertblock}
+    \end{columns}
+
+    \vspace{0.15cm}
+    \begin{informacao}
+        \textbf{Divisão estratificada (seed 42, $\approx 21{,}9\%$ inadimplência):}
+        \textbf{Treino 60\%} (19.445) $\rightarrow$ aprende \quad|\quad
+        \textbf{Validação 20\%} (6.482) $\rightarrow$ escolhe modelo/limiar \quad|\quad
+        \textbf{Teste 20\%} (6.482) $\rightarrow$ ``cofre'' final.
+    \end{informacao}
+\end{frame}
+
+\begin{frame}{Pipeline e os 5 modelos comparados}{Dados e abordagem de IA (2/5)}
+    \small
+    \begin{block}{Pré-processamento dentro de \texttt{Pipeline} (ajustado apenas no treino)}
+        \textbf{Vazios} $\rightarrow$ Mediana / Moda \quad|\quad
+        \textbf{Textos} $\rightarrow$ One-Hot (\texttt{0}/\texttt{1}) \quad|\quad
+        \textbf{Sem vazamento:} nunca usa validação/teste.
+    \end{block}
+
+    \vspace{0.1cm}
+    \begin{block}{Modelos avaliados (CPU -- scikit-learn, sem Deep Learning)}
+        \begin{itemize}
+            \item \textbf{Dummy (\texttt{prior}):} ignora o perfil do cliente e usa só a proporção geral da base ($\approx 22\%$); serve de referência mínima.
+            \item \textbf{Regressão Logística:} modelo linear simples e regularizado (único com padronização \texttt{StandardScaler}).
+            \item \textbf{Árvore de Decisão:} regras não lineares (\textit{se/então}), limitada à profundidade 5 para controlar sobreajuste.
+            \item \textbf{Random Forest:} combina 200 árvores treinadas em paralelo e faz a média das previsões.
+            \item \textbf{HistGradientBoosting:} treina árvores em sequência, cada uma corrigindo os erros das anteriores.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Métricas e critério de seleção}{Dados e abordagem de IA (3/5)}
+    \small
+    \begin{columns}[t, onlytextwidth]
+        \column{0.48\textwidth}
+            \begin{block}{Métricas na classe inadimplente}
+                \begin{itemize}
+                    \item \textbf{Precision:} dos casos sinalizados como risco, quantos realmente ficaram inadimplentes.
+                    \item \textbf{Recall:} de todos os inadimplentes reais, quantos o modelo conseguiu detectar.
+                    \item \textbf{F1-score (critério oficial):} média harmônica entre Precision e Recall.
+                \end{itemize}
+            \end{block}
+
+        \column{0.48\textwidth}
+            \begin{block}{Ranking e protocolo de escolha}
+                \begin{itemize}
+                    \item \textbf{ROC-AUC:} mede a separação entre scores de inadimplentes e adimplentes ($0{,}5$ = aleatório; $1{,}0$ = perfeito).
+                    \item \textbf{Average Precision (AP):} resume a curva Precision--Recall.
+                    \item \textbf{Regra:} modelo e limiar escolhidos pelo \textbf{F1 na validação}; teste só entra no final.
+                \end{itemize}
+            \end{block}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Por que F1-score e não acurácia?}{Dados e abordagem de IA (4/5)}
+    \small
+    \begin{columns}[c, onlytextwidth]
+        \column{0.56\textwidth}
+            O \textbf{F1-score} é um padrão de mercado em bases desbalanceadas. Por usar a \textbf{média harmônica}, ele \textbf{pune extremos} -- não basta acertar um lado e errar o outro.
+        \column{0.42\textwidth}
+            \begin{block}{Fórmula do F1-score}
+                \centering
+                $F_1 = 2 \times \dfrac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}$
+            \end{block}
+    \end{columns}
+
+    \vspace{0.2cm}
+    \begin{center}
+        \footnotesize
+        \begin{tabular}{l r r r r}
+            \toprule
+            \textbf{Exemplo (base com 78,1\% adimplentes)} & \textbf{Acurácia} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} \\
+            \midrule
+            Dummy -- prevê ``todos adimplentes'' & 78,1\% & 0,0\% & 0,0\% & \textbf{0,00} \\
+            Dummy -- prevê ``todos inadimplentes'' & 21,9\% & 21,9\% & 100,0\% & \textbf{0,36} \\
+            \textbf{HistGradientBoosting (nosso vencedor)} & \textbf{86,8\%} & \textbf{69,4\%} & \textbf{70,6\%} & \textbf{0,70} \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+
+    \vspace{0.15cm}
+    \begin{informacao}
+        O F1 só fica alto quando o modelo detecta calotes (\textbf{Recall}) sem acusar bons pagadores à toa (\textbf{Precision}) -- critério justo na ausência de custos financeiros reais.
+    \end{informacao}
+\end{frame}
+
+\begin{frame}{Análise exploratória (somente no treino)}{Dados e abordagem de IA (5/5)}
+    \begin{center}
+        \includegraphics[width=0.90\linewidth]{01_exploration.png}
+    \end{center}
+    \vspace{-0.15cm}
+    \footnotesize
+    \begin{columns}[t, onlytextwidth]
+        \column{0.32\textwidth}
+            \textbf{Desbalanceamento:} 78,1\% adimplentes vs.\ 21,9\% inadimplentes $\rightarrow$ acurácia engana.
+        \column{0.32\textwidth}
+            \textbf{Renda (escala log):} comprime rendas muito altas; maioria concentrada em torno de $11$.
+        \column{0.32\textwidth}
+            \textbf{Sinal forte:} inadimplentes comprometem fração maior da renda.
+    \end{columns}
+    \vspace{0.1cm}
+    \begin{center}
+        \scriptsize
+        \textbf{Referência da escala log (renda anual):} \quad
+        $9 \approx 8\text{ mil}$ \quad|\quad
+        $10 \approx 22\text{ mil}$ \quad|\quad
+        $\mathbf{11 \approx 60\text{ mil}}$ \quad|\quad
+        $12 \approx 163\text{ mil}$ \quad|\quad
+        $13 \approx 442\text{ mil}$
+    \end{center}
+\end{frame}
+
+%=================================================%
+\section{Demonstração prática}
+%=================================================%
+
+%=================================================%
+\section{Resultados, ética e conclusão}
+%=================================================%
+
+\begin{frame}{Validação: escolha do vencedor e ajuste do limiar}{Resultados e análise (1/5)}
+    \begin{center}
+        \includegraphics[width=0.84\linewidth]{02_validation.png}
+    \end{center}
+    \vspace{-0.15cm}
+    \footnotesize
+    \begin{columns}[t, onlytextwidth]
+        \column{0.32\textwidth}
+            \textbf{Vencedor:} HistGradientBoosting liderou em F1 (\textbf{0,6957}) e AP (\textbf{0,8054}).
+        \column{0.32\textwidth}
+            \textbf{Limiar $0{,}50 \rightarrow 0{,}26$:} equilibra Precision e Recall antes de abrir o teste.
+        \column{0.32\textwidth}
+            \textbf{Overfitting na RF:} F1 caiu de \textbf{0,97} (treino) para \textbf{0,67} (validação).
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Resultados finais no teste reservado (6.482 registros)}{Resultados e análise (2/5)}
+    \begin{center}
+        \includegraphics[width=0.82\linewidth]{04_test_evaluation.png}
+    \end{center}
+    \vspace{-0.2cm}
+    \begin{center}
+        \scriptsize
+        \begin{tabular}{l r r r r r}
+            \toprule
+            \textbf{Modelo (ordem da validação)} & \textbf{F1 val.} & \textbf{Precision} & \textbf{Recall} & \textbf{F1 teste} & \textbf{ROC-AUC} \\
+            \midrule
+            \textbf{HistGradientBoosting (limiar 0,26)} & \textbf{0,6957} & \textbf{69,4\%} & \textbf{70,6\%} & \textbf{0,6998} & \textbf{0,9016} \\
+            Random Forest & 0,6713 & 78,6\% & 60,6\% & 0,6842 & 0,8758 \\
+            Árvore de Decisão & 0,6167 & 79,0\% & 53,3\% & 0,6366 & 0,8208 \\
+            Regressão Logística & 0,5685 & 54,6\% & 57,2\% & 0,5585 & 0,8041 \\
+            Dummy (prior) & 0,3590 & 21,9\% & 100,0\% & 0,3590 & 0,5000 \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+\end{frame}
+
+\begin{frame}{O que mais pesou nas previsões?}{Resultados e análise (3/5)}
+    \small
+    \begin{columns}[c, onlytextwidth]
+        \column{0.56\textwidth}
+            \begin{center}
+                \includegraphics[width=\linewidth]{03_importance.png}
+            \end{center}
+
+        \column{0.42\textwidth}
+            \begin{block}{Top 3 atributos (permutação)}
+                \begin{enumerate}
+                    \item \textbf{Comprometimento de renda} (\texttt{loan\_percent\_income})
+                    \item \textbf{Moradia} (\texttt{person\_home\_ownership})
+                    \item \textbf{Renda anual} (\texttt{person\_income})
+                \end{enumerate}
+            \end{block}
+
+            \begin{atencao}
+                Embaralha uma coluna na validação e mede a queda de AP. Indica \textbf{correlação, não causalidade}.
+            \end{atencao}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Ética, privacidade e limitações}{Análise crítica (4/5)}
+    \small
+    \begin{columns}[t, onlytextwidth]
+        \column{0.48\textwidth}
+            \begin{alertblock}{Ética e privacidade}
+                \begin{itemize}
+                    \item \textbf{Privacidade:} base pública sem dados identificáveis (nome/CPF); em produção, exige governança e proteção de dados.
+                    \item \textbf{Vieses históricos:} renda, idade e moradia podem reproduzir desigualdades presentes na base.
+                    \item \textbf{Uso responsável:} o score apoia a análise de risco, não substitui decisão humana.
+                \end{itemize}
+            \end{alertblock}
+
+        \column{0.48\textwidth}
+            \begin{block}{Limitações do protótipo}
+                \begin{itemize}
+                    \item \textbf{Base simulada:} sem representatividade garantida de carteira real ou região específica.
+                    \item \textbf{Sem datas:} divisão única impede validação temporal (passado $\rightarrow$ futuro).
+                    \item \textbf{Poucos atributos:} a base traz apenas 9 variáveis, sem histórico financeiro detalhado.
+                \end{itemize}
+            \end{block}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Lições aprendidas, próximos passos e conclusão}{Fechamento (5/5)}
+    \small
+    \begin{columns}[t, onlytextwidth]
+        \column{0.48\textwidth}
+            \begin{block}{Lições aprendidas}
+                \begin{itemize}
+                    \item \textbf{Dados antes do modelo:} remover vazamento (\texttt{loan\_grade}/\texttt{loan\_int\_rate}) evitou métricas infladas.
+                    \item \textbf{Métrica certa:} F1 + ajuste de limiar na validação (0,26) foi decisivo na base desbalanceada.
+                    \item \textbf{Melhor equilíbrio:} HistGradientBoosting venceu (\textbf{F1 = 0,70}; \textbf{ROC-AUC = 0,90}) em CPU, sem o overfitting da RF.
+                \end{itemize}
+            \end{block}
+
+        \column{0.48\textwidth}
+            \begin{block}{Próximos passos}
+                \begin{itemize}
+                    \item \textbf{Testar em bases reais:} validar o pipeline em dados reais de crédito, com contexto econômico conhecido.
+                    \item \textbf{Validação ao longo do tempo:} avaliar o modelo em períodos futuros para verificar estabilidade.
+                    \item \textbf{Enriquecer os dados:} incorporar variáveis mais completas do histórico financeiro.
+                \end{itemize}
+            \end{block}
+    \end{columns}
+
+    \vspace{0.25cm}
+    \begin{center}
+        \textbf{Obrigado! Perguntas?} \quad -- \quad \url{https://github.com/ifsc-sj-projetos-ia/2026-2-credit-risk-prediction}
+    \end{center}
+\end{frame}
+
+\end{document}
